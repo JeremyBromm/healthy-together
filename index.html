@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Together">
+<meta name="theme-color" content="#2f6b4f">
+<title>Healthy Together</title>
+<meta name="claude:search" content="A phone-first meal, workout and habit companion app for a couple. It shows tonight's shared dinner with two plate sizes, a daily checklist, a grocery list grouped by store section, strength workouts with form cues, and a weekly weigh-in check-in. Looks like a clean iOS app with a bottom tab bar.">
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#faf7f2; --card:#ffffff; --ink:#1f2420; --muted:#6b726c; --line:#e7e2d9;
+  --green:#2f6b4f; --green-soft:#e3efe7; --clay:#b85c38; --clay-soft:#f6e6dd;
+  --j:#2f5d8a; --j-soft:#e2ebf4; --r:#a8457a; --r-soft:#f5e3ed;
+  --radius:16px; --tab:64px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141715; --card:#1d211e; --ink:#eef1ee; --muted:#9aa39c; --line:#2c312d;
+    --green:#7cc39d; --green-soft:#21352a; --clay:#e89270; --clay-soft:#3a2a22;
+    --j:#8db8e6; --j-soft:#1f2c3a; --r:#e59ac4; --r-soft:#3a2331; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 18px 8px}
+header h1{font-size:28px;margin:0;letter-spacing:-.02em}
+header .sub{color:var(--muted);font-size:14px;margin-top:2px}
+main{padding:4px 14px calc(var(--tab) + env(safe-area-inset-bottom) + 24px);max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.card h3{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--clay-soft);color:var(--clay)}
+.badge.green{background:var(--green-soft);color:var(--green)}
+.plates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.plate{border-radius:12px;padding:12px}
+.plate.j{background:var(--j-soft)} .plate.r{background:var(--r-soft)}
+.plate b{display:block;font-size:14px;margin-bottom:4px}
+.plate.j b{color:var(--j)} .plate.r b{color:var(--r)}
+.plate small{display:block;color:var(--muted);margin-top:6px;font-size:13px}
+.note{background:var(--green-soft);color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.row{display:flex;align-items:center;gap:10px}
+.habits{display:grid;grid-template-columns:1fr 54px 54px;align-items:center;row-gap:2px}
+.habits .hd{font-size:13px;font-weight:600;text-align:center}
+.habits .hd.j{color:var(--j)} .habits .hd.r{color:var(--r)}
+.habits .lbl{padding:10px 0;border-top:1px solid var(--line)}
+.habits .cell{display:flex;justify-content:center;border-top:1px solid var(--line);padding:6px 0}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;font-size:18px;color:#fff;cursor:pointer}
+.tick.on.j{background:var(--j);border-color:var(--j)} .tick.on.r{background:var(--r);border-color:var(--r)} .tick.on.g{background:var(--green);border-color:var(--green)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font:600 15px system-ui;color:var(--ink)}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.item{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item .txt{flex:1;min-width:0}
+.item .txt .amt{color:var(--muted);font-size:14px}
+.item.done .txt{opacity:.45;text-decoration:line-through}
+.section-title{font-weight:700;font-size:15px;margin:2px 0 4px;color:var(--green)}
+.ex{border-top:1px solid var(--line);padding:12px 0}
+.ex:first-of-type{border-top:0}
+.ex .name{font-weight:650;font-size:17px}
+.ex .cue{color:var(--muted);font-size:14px;margin:4px 0 8px}
+.wts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.fld{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+input,textarea{width:100%;font:16px system-ui;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:64px;resize:vertical}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:650 16px system-ui;background:var(--green);color:#fff;margin-top:12px}
+@media (prefers-color-scheme: dark){ .btn{color:#10231a} }
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+ul.plain{margin:4px 0 0;padding-left:20px} ul.plain li{margin:4px 0}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;height:var(--tab);border:0;background:transparent;color:var(--muted);font:600 11px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--green)}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.progress i{display:block;height:100%;background:var(--green)}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{margin:0} .addrow button{border:0;border-radius:10px;background:var(--green);color:#fff;font:650 15px system-ui;padding:0 16px}
+.x{border:0;background:transparent;color:var(--muted);font-size:20px;padding:4px 8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 14px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.login{max-width:380px;margin:12vh auto 0;padding:0 18px}
+.demo{font-size:13px;background:var(--clay-soft);color:var(--clay);border-radius:10px;padding:8px 12px;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only Jeremy and Renee can read or write anything.
+    function isUs() {
+      return request.auth != null &&
+        request.auth.token.email in ['jeremy.bromm@gmail.com', 'renee.bromm@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if isUs();
+    }
+  }
+}
