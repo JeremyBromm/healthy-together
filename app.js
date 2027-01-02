@@ -83,7 +83,7 @@ const watched = new Set();
 function need(path){ if (!watched.has(path)) { watched.add(path); Store.watch(path, () => scheduleRender()); } return Store.get(path); }
 function scheduleRender(){
   const a = document.activeElement;
-  if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.closest("main")) { state.pending = true; return; }
+  if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.closest("#app")) { state.pending = true; return; }
   render();
 }
 document.addEventListener("focusout", () => setTimeout(() => { if (state.pending) { state.pending = false; scheduleRender(); } }, 50));
@@ -335,15 +335,66 @@ const ICONS = {
 };
 const TABS = [["today","Today"],["shop","Groceries"],["lift","Workout"],["check","Check-in"],["plan","Plan"]];
 const VIEWS = { today: viewToday, shop: viewShop, lift: viewLift, check: viewCheck, plan: viewPlan };
-const TITLES = { today: () => fmt(today()), shop: () => "Groceries", lift: () => "Workout", check: () => "Check-in", plan: () => "The plan" };
+const TITLES = { today: () => today().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), shop: () => "Groceries", lift: () => "Workout", check: () => "Check-in", plan: () => "The plan" };
+
+/* ---------- Ask: hand a question, with plan context, to Claude or ChatGPT ---------- */
+function whoAmI(){
+  const e = (Store.user?.email || "").toLowerCase();
+  return Object.keys(PEOPLE).find(k => (PEOPLE[k] || "").toLowerCase() === e) || null;
+}
+function askContext(q){
+  const d = today(), before = d < START, lift = liftFor(d);
+  const meal = mealFor(d), m = P.meals[meal];
+  const who = whoAmI();
+  const lines = [
+    "I'm following a shared healthy-living plan with my spouse. Use this context to answer my question briefly and practically.",
+    "- Jeremy: 49, 6'0\", 265 lb → goal 200. Targets 2,000 cal, 180 g protein. Some lower back and shoulder stiffness.",
+    "- Renee: 46, 5'9\", about 195 lb → goal 145. Targets 1,500 cal, 125 g protein, about 50 g fat spread across meals. Occasional gallbladder flare-ups: steady loss, some fat at every meal but never a lot at once, no extended fasts, avoid fried or heavy cream/cheese dishes.",
+    "- Eating window 11:30 AM–7:30 PM. Same dinners, different portions. Jeremy cooks on a Blackstone, gas grill and pellet smoker; also crock-pot and air fryer.",
+    "- Tastes: Jeremy loves steak and Italian, no Brussels sprouts, weakness for potato chips. Renee loves Mexican, has a sweet tooth, no steak, no broccoli or most green vegetables (salad veggies, green beans and zucchini are OK).",
+    "- Home gym: half rack with dual cables, bench with leg extension/curl, barbell, dumbbells 5–25 lb plus adjustables, bands, treadmill, sauna, cold plunge.",
+    before
+      ? `- Right now: traveling until ${fmtShort(P.homeDate)}; meals and lifting start ${fmtShort(P.rotationStart)}. Doing daily walks and a 12-minute mobility routine.`
+      : `- Tonight's dinner: ${meal} (${m.cook}). Jeremy's plate: ${m.jp}. Renee's plate: ${m.rp}.`,
+    lift ? `- Today's workout ${lift}: ${P.workouts[lift].map(x => x[0] + " " + x[1]).join("; ")}.` : "",
+    who ? `- I'm ${P.people[who].name}.` : "",
+    "",
+    "My question: " + q.trim()
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+const ASK_CHIPS = [
+  "Give me a swap for tonight's dinner",
+  "Snack ideas under 200 calories",
+  "We're eating out at ___. What should we order?",
+  "How do I do ___ with good form?",
+  "I'm sore today. Should I still work out?"
+];
+function askSheet(){
+  const who = whoAmI();
+  const renee = who === "renee";
+  const claudeBtn = `<button class="btn ${renee ? "ghost" : ""}" data-askgo="claude">Ask Claude</button>`;
+  const gptBtn = `<button class="btn ${renee ? "" : "ghost"}" data-askgo="chatgpt">Ask ChatGPT</button>`;
+  return `<div class="sheet-bg"><div class="sheet" role="dialog" aria-label="Ask a question">
+    <div class="row" style="justify-content:space-between"><h2>Ask a question</h2><button class="x" data-askclose aria-label="Close">×</button></div>
+    <div class="small muted">Your plan details go along with it, so you don't have to explain the plan.</div>
+    <div class="chips">${ASK_CHIPS.map(c => `<button data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <textarea id="askq" placeholder="What do you want to know?">${esc(state.askDraft || "")}</textarea>
+    <div class="asks">${renee ? gptBtn + claudeBtn : claudeBtn + gptBtn}</div>
+    <button class="btn ghost" data-askcopy>Copy question with plan details</button>
+    <div class="small muted" style="margin-top:10px">If the question doesn't appear in the other app, it's also copied. Just paste it in.</div>
+  </div></div>`;
+}
 
 function render(){
   const y = window.scrollY;
   $("#app").innerHTML = `
     <header><h1>${TITLES[state.tab]()}</h1><div class="sub">Healthy Together · Jeremy &amp; Renee</div>
+      <button class="askbtn" data-ask><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Ask</button>
       ${Store.mode === "local" ? `<div class="demo">Demo mode: changes save on this device only.</div>` : ""}</header>
     <main>${VIEWS[state.tab]()}</main>
-    <nav class="tabs">${TABS.map(([k, l]) => `<button class="${state.tab===k?"on":""}" data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join("")}</nav>`;
+    <nav class="tabs">${TABS.map(([k, l]) => `<button class="${state.tab===k?"on":""}" data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join("")}</nav>
+    ${state.askOpen ? askSheet() : ""}`;
   window.scrollTo(0, y);
 }
 
@@ -407,6 +458,20 @@ document.addEventListener("click", async e => {
     toast("Check-in saved");
   }
   else if ("signout" in ds){ await Store.auth.signOut(); location.reload(); }
+  else if ("ask" in ds){ state.askOpen = true; render(); setTimeout(() => $("#askq")?.focus(), 50); }
+  else if ("askclose" in ds){ state.askDraft = $("#askq")?.value || ""; state.askOpen = false; render(); }
+  else if (ds.chip){ const q = $("#askq"); q.value = ds.chip; q.focus(); const i = ds.chip.indexOf("___"); if (i >= 0) q.setSelectionRange(i, i + 3); }
+  else if (ds.askgo || "askcopy" in ds){
+    const q = ($("#askq")?.value || "").trim();
+    if (!q) { toast("Type a question first"); return; }
+    const text = askContext(q);
+    try { navigator.clipboard?.writeText(text); } catch (err) {}
+    if (ds.askgo){
+      const url = ds.askgo === "claude" ? "https://claude.ai/new?q=" : "https://chatgpt.com/?q=";
+      window.open(url + encodeURIComponent(text), "_blank");
+    } else toast("Copied. Paste it into Claude or ChatGPT.");
+    state.askDraft = ""; state.askOpen = false; render();
+  }
 });
 document.addEventListener("change", async e => {
   const el = e.target;
