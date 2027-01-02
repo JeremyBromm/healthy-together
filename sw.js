@@ -1,5 +1,5 @@
 // Network first, cache fallback: always fresh when online, still opens offline.
-const CACHE = "ht-v1";
+const CACHE = "ht-v2";
 const SHELL = ["./", "index.html", "app.js", "data.js", "firebase-config.js", "manifest.webmanifest", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

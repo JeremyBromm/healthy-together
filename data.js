@@ -1,7 +1,8 @@
 // Plan data. Edit here (or ask Claude) when you swap meals.
 window.PLAN = {
   // Week 1 Monday of the rotation. The 2-week cycle repeats from here.
-  rotationStart: "2027-01-04",
+  rotationStart: "2027-01-18",
+  homeDate: "2027-01-16",   // back home: inventory + prep weekend
   people: {
     jeremy: { name: "Jeremy", start: 265, goal: 200, cal: 2000, protein: 180, fat: 70, carbs: 160, steps: 10000 },
     renee:  { name: "Renee",  start: 195, goal: 145, cal: 1500, protein: 125, fat: 50, carbs: 135, steps: 8000 }
@@ -60,6 +61,24 @@ window.PLAN = {
   ],
   snacks: ["Greek yogurt cup · 140 cal, 20 g protein","Jerky + cheese stick · 180 cal","Protein shake · 160 cal, 30 g protein","Popcorn single bag · 100 cal (the chip swap)"],
   desserts: ["Chocolate protein pudding · 160 cal","Berries + vanilla Greek yogurt · 150 cal","Dark chocolate square + strawberries · 130 cal"],
+
+  mobility: [
+    ["Cat-cow", "× 10", "On hands and knees. Round your back up, then let it sag. Slow, with your breath."],
+    ["Child's pose with side reach", "30 sec each side", "Sit back on your heels, arms long, walk both hands to one side to stretch along your ribs."],
+    ["Open-book rotation", "× 8 each side", "Lie on your side, knees bent. Open the top arm across to the floor behind you, eyes follow the hand."],
+    ["Half-kneeling hip flexor stretch", "30 sec each side", "One knee down, squeeze that glute, shift forward gently. Front of the hip should stretch, not the low back."],
+    ["Figure-4 glute stretch", "30 sec each side", "On your back, ankle over the opposite knee, pull the bottom leg toward you."],
+    ["Glute bridge", "× 12", "Feet flat, drive through heels, squeeze glutes at the top for a second."],
+    ["Bird dog", "× 8 each side", "Opposite arm and leg reach long. Keep hips level, like balancing a cup on your back."],
+    ["Doorway chest stretch", "30 sec", "Forearms on the door frame, step through until the chest and shoulders open up."],
+    ["Squat to chair", "× 10", "Sit back to touch the chair, stand tall. Warms up the whole lower body."]
+  ],
+  roadTips: [
+    "Keep the 11:30–7:30 eating window, even on the road.",
+    "Protein and vegetables first at every meal; bread and fries are the extras.",
+    "One planned treat a day beats grazing all day.",
+    "Water before every meal, and a walk after the biggest one."
+  ],
 
   warmup: ["Cat-cow × 8","Open-book rotation × 6 each side","Band pull-aparts × 15","Glute bridge × 10","Bodyweight squat to bench × 8"],
   workouts: {

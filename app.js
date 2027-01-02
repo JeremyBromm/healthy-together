@@ -17,6 +17,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); ret
 const dayIdx = d => (d.getDay() + 6) % 7;                       // Mon = 0
 const mondayOf = d => addDays(d, -dayIdx(d));
 const START = parse(P.rotationStart);
+const HOME = parse(P.homeDate || P.rotationStart);
 const weekIndex = d => Math.floor((mondayOf(d) - START) / (7*864e5) + 0.01);
 const cycleWeek = d => ((weekIndex(d) % 2) + 2) % 2;            // 0 = Week 1
 const mealFor = d => P.rotation[cycleWeek(d)][dayIdx(d)];
@@ -89,12 +90,14 @@ document.addEventListener("focusout", () => setTimeout(() => { if (state.pending
 
 /* ---------- plan logic ---------- */
 function liftFor(d){
+  if (d < START) return null;
   const i = dayIdx(d); const slot = [0,2,4].indexOf(i);
   if (slot < 0) return null;
   const session = weekIndex(d) * 3 + slot;
   return ((session % 2) + 2) % 2 === 0 ? "A" : "B";
 }
 function stepGoal(d){
+  if (d < START) return { j: "20+ min walk", r: "20+ min walk", note: "Build the habit now. Check your phone's Health app for a rough step baseline." };
   const w = weekIndex(d) + 1;
   if (w <= 1) return { j: "Baseline week", r: "Baseline week", note: "Just wear your phone or watch and see where you start." };
   if (w <= 3) return { j: "Baseline + 1–2k", r: "Baseline + 1–2k", note: "A 15-minute walk together after dinner gets you there." };
@@ -106,7 +109,7 @@ function habitsFor(d){
   const lift = liftFor(d);
   return [
     ["walk", "Walk (after dinner counts)"],
-    lift ? ["lift", `Workout ${lift}`] : ["mobility", "5-minute stretch / mobility"],
+    lift ? ["lift", `Workout ${lift}`] : ["mobility", d < START ? "Mobility routine (12 min)" : "5-minute stretch / mobility"],
     ["protein", "Protein at lunch"],
     ["kitchen", "Kitchen closed by 7:30"],
     ["logged", "Logged in Lose It"]
@@ -114,6 +117,29 @@ function habitsFor(d){
 }
 
 /* ---------- views ---------- */
+function mobilityCard(){
+  return `<div class="card"><h2>Daily mobility · about 12 min</h2>
+    <div class="small muted" style="margin-bottom:6px">No equipment. Works in a hotel room. Great for a stiff back and shoulders.</div>
+    ${P.mobility.map(([n, s, cue]) => `<div class="ex"><div class="row" style="justify-content:space-between"><span class="name">${esc(n)}</span><span class="badge green">${esc(s)}</span></div><div class="cue">${esc(cue)}</div></div>`).join("")}
+  </div>`;
+}
+function beforeCards(d){
+  const home = d >= HOME;
+  return `<div class="card">
+    <h2>${home ? "Prep weekend" : "On the road"}</h2>
+    <h3>${home ? "Inventory, shop and prep" : "Meals and workouts start " + fmtShort(P.rotationStart)}</h3>
+    <div class="small">${home
+      ? "Saturday: pantry and freezer inventory (send it to Claude), then shop for week 1. Sunday: smoke the lunch chicken and prep. Lifting starts Monday."
+      : "Until then: a daily walk, the 12-minute mobility routine, and the eating window. Tick them off below."}</div>
+  </div>
+`;
+}
+function beforeExtras(d){
+  const home = d >= HOME;
+  return `${mobilityCard()}
+  ${home ? "" : `<div class="card"><h2>Eating on the road</h2><ul class="plain">${P.roadTips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`}`;
+}
+
 function viewToday(){
   const d = today(), key = ymd(d), meal = mealFor(d), m = P.meals[meal];
   const tomorrow = addDays(d, 1), tm = P.meals[mealFor(tomorrow)];
@@ -130,11 +156,11 @@ function viewToday(){
     return `<div class="lbl">${esc(label)}${extra}</div>
       <div class="cell"><button class="tick j ${daily?.jeremy?.[k] ? "on" : ""}" data-habit="jeremy:${k}">${daily?.jeremy?.[k] ? "✓" : ""}</button></div>
       <div class="cell"><button class="tick r ${daily?.renee?.[k] ? "on" : ""}" data-habit="renee:${k}">${daily?.renee?.[k] ? "✓" : ""}</button></div>`;
-  }).join("") + `<div class="lbl">Pelvic floor sets (3×10)</div>
+  }).join("") + `<div class="lbl">Foundation sets (3×10)</div>
       <div class="cell"><button class="tick j ${daily?.jeremy?.pf ? "on" : ""}" data-habit="jeremy:pf">${daily?.jeremy?.pf ? "✓" : ""}</button></div><div class="cell"></div>`;
   return `
-  ${before ? `<div class="demo" style="background:var(--green-soft);color:var(--green)">The plan starts Monday, ${fmtShort(P.rotationStart)}. This is a preview.</div>` : ""}
-  <div class="card">
+  ${before ? beforeCards(d) : ""}
+  <div class="card" ${before ? 'style="display:none"' : ""}>
     <h2>Tonight · Week ${cycleWeek(d)+1}</h2>
     <h3>${esc(meal)}</h3>
     <span class="badge">${esc(m.cook)}</span>
@@ -145,7 +171,8 @@ function viewToday(){
     <h2>Today's wins</h2>
     <div class="habits"><div></div><div class="hd j">Jeremy</div><div class="hd r">Renee</div>${hab}</div>
   </div>
-  <div class="card">
+  ${before ? beforeExtras(d) : ""}
+  <div class="card" ${before ? 'style="display:none"' : ""}>
     <h2>Move</h2>
     ${lift ? `<div class="row" style="justify-content:space-between"><div><b>Workout ${lift}</b><div class="muted small">30 minutes · short on time? warm-up + first 3</div></div><button class="badge green" data-go="lift" style="border:0">Open</button></div>` : `<b>Rest day from lifting</b><div class="muted small">Walk, stretch, maybe the sauna.</div>`}
     <div style="margin-top:12px" class="grid2"><div><span class="muted small">Jeremy steps</span><div><b>${steps.j}</b></div></div><div><span class="muted small">Renee steps</span><div><b>${steps.r}</b></div></div></div>
@@ -172,7 +199,8 @@ function groceryList(monday){
 function viewShop(){
   const d = today();
   if (!state.shopWeek) state.shopWeek = dayIdx(d) >= 5 ? "next" : "this";
-  const monday = addDays(mondayOf(d), state.shopWeek === "next" ? 7 : 0);
+  const base = mondayOf(d) < START ? START : mondayOf(d);
+  const monday = addDays(base, state.shopWeek === "next" ? 7 : 0);
   const wk = ymd(monday), doc = need(`groceries/${wk}`);
   const checks = doc.checks || {}, extras = doc.extras || {};
   const items = groceryList(monday);
@@ -200,6 +228,7 @@ function viewLift(){
   const pick = state.liftPick || liftFor(d) || "A";
   const lifts = need("shared/lifts");
   return `
+  ${d < START ? `<div class="demo" style="background:var(--green-soft);color:var(--green)">Lifting starts Monday, ${fmtShort(P.rotationStart)}. Until then, do the daily mobility routine. The workouts below are a preview.</div>${mobilityCard()}` : ""}
   <div class="seg"><button data-lift="A" class="${pick==="A"?"on":""}">Workout A</button><button data-lift="B" class="${pick==="B"?"on":""}">Workout B</button></div>
   <div class="card">
     <h2>How heavy</h2>
